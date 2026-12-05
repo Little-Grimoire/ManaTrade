@@ -57,9 +57,10 @@ test('exige login', async () => {
 });
 
 test('criar por nome busca no Scryfall, salva a carta no cache e não duplica', async () => {
-  const r = await api('/desejos', { method: 'POST', body: { nome: 'sol rng', preco_maximo_usd: 2, prioridade: 'alta' } });
+  const r = await api('/desejos', { method: 'POST', body: { nome: 'sol rng', preco_maximo_brl: 12, prioridade: 'alta' } });
   assert.equal(r.status, 201);
   assert.equal(r.corpo.carta.nome, 'Sol Ring');
+  assert.equal(Number(r.corpo.preco_maximo_brl), 12);
   assert.equal(r.corpo.prioridade, 'alta');
   assert.equal(r.location, `/api/desejos/${r.corpo.id}`);
   assert.equal(await Carta.count({ where: { scryfall_id: SCRYFALL_SOL_RING.id } }), 1);
@@ -90,12 +91,12 @@ test('listar, obter, atualizar e remover só os próprios desejos', async () => 
   assert.equal((await api(`/desejos/${id}`, { token: tokenBia })).status, 404);
   assert.equal((await api('/desejos/abc')).status, 404);
 
-  const editado = await api(`/desejos/${id}`, { method: 'PATCH', body: { preco_maximo_usd: 0.9, observacao: 'Versão antiga', usuario_id: 999 } });
+  const editado = await api(`/desejos/${id}`, { method: 'PATCH', body: { preco_maximo_brl: 4.9, observacao: 'Versão antiga', usuario_id: 999 } });
   assert.equal(editado.status, 200);
-  assert.equal(Number(editado.corpo.preco_maximo_usd), 0.9);
+  assert.equal(Number(editado.corpo.preco_maximo_brl), 4.9);
   assert.equal(editado.corpo.observacao, 'Versão antiga');
   assert.notEqual(editado.corpo.usuario_id, 999, 'dono não pode ser trocado');
-  assert.equal((await api(`/desejos/${id}`, { method: 'PATCH', body: { preco_maximo_usd: -1 } })).status, 400);
+  assert.equal((await api(`/desejos/${id}`, { method: 'PATCH', body: { preco_maximo_brl: -1 } })).status, 400);
   assert.equal((await api(`/desejos/${id}`, { method: 'PATCH', body: {} })).status, 400);
   assert.equal((await api(`/desejos/${id}`, { method: 'PATCH', token: tokenBia, body: { observacao: 'x' } })).status, 404);
 

@@ -114,6 +114,14 @@ Senha `manatrade123` para todas:
 
 O painel web (Web 2) fica em `http://localhost:3001/`, e a documentação da API REST em `http://localhost:3001/api/docs`.
 
+### Testes
+
+```bash
+cd backend && npm test
+```
+
+São 63 testes automáticos (models, autenticação, middlewares, permissões por perfil, API e páginas web). Eles usam SQLite em memória e não precisam de internet nem mexem no banco de desenvolvimento. O roteiro de testes manuais está em `docs/roteiro_testes.md`.
+
 ## Variáveis de ambiente
 
 App (`.env` na raiz, modelo em `.env.example`; o `npm run dev` preenche sozinho):
@@ -123,7 +131,21 @@ App (`.env` na raiz, modelo em `.env.example`; o `npm run dev` preenche sozinho)
 | `EXPO_PUBLIC_API_URL` | URL do backend (Web 2) | `http://localhost:3001` |
 | `EXPO_PUBLIC_ML_API_URL` | URL da API de ML | `http://localhost:8000` |
 
-Backend (`backend/.env`, opcional; modelo em `backend/.env.example`): `DATABASE_URL` (PostgreSQL; vazio = SQLite), `DB_STORAGE`, `PORT`, `JWT_SECRET` (obrigatório em produção), `JWT_EXPIRES_IN`, `CORS_ORIGIN`, `SEED_PASSWORD`.
+Backend (`backend/.env`, opcional; modelo comentado em `backend/.env.example`):
+
+| Variável | Uso | Padrão |
+|---|---|---|
+| `NODE_ENV` | `production` exige `JWT_SECRET` e marca o cookie de sessão como `secure` | `development` |
+| `DATABASE_URL` | PostgreSQL; vazio = SQLite | vazio |
+| `DB_SSL` | `true` para Postgres que exige SSL (Neon, Render) | `false` |
+| `DB_STORAGE` | arquivo do SQLite | `./data/manatrade.sqlite` |
+| `DB_LOG` | `true` mostra o SQL no terminal | `false` |
+| `PORT` | porta do servidor | `3001` |
+| `CORS_ORIGIN` | origens liberadas, separadas por vírgula | todas (só em desenvolvimento) |
+| `JWT_SECRET` | segredo do token (**obrigatório em produção**) | segredo de desenvolvimento |
+| `JWT_EXPIRES_IN` | validade do token | `7d` |
+| `SEED_PASSWORD` | senha das contas de demonstração | `manatrade123` |
+| `COTACAO_USD_BRL` | cotação usada se a API de câmbio estiver fora | `5.5` |
 
 `backend-ml`: `MANATRADE_ML_DIR` (opcional, caminho da pasta `ml/`).
 
@@ -131,7 +153,7 @@ Backend (`backend/.env`, opcional; modelo em `backend/.env.example`): `DATABASE_
 
 ## Persistência local e remota
 
-- **Remota:** banco do backend da Web 2. Em desenvolvimento é SQLite; em produção, PostgreSQL via `DATABASE_URL`. Toda criação, edição e exclusão passa pela API, que aplica as permissões por perfil. A modelagem está em `docs/modelagem_dados.md`.
+- **Remota:** banco do backend da Web 2. Em desenvolvimento é SQLite; em produção, PostgreSQL via `DATABASE_URL`. `npm run db:migrar` (em `backend/`) copia os dados do SQLite para o Postgres. Toda criação, edição e exclusão passa pela API, que aplica as permissões por perfil. A modelagem está em `docs/modelagem_dados.md`.
 - **Local:** o token fica no SecureStore. As respostas da API (perfil, coleção, decks, desejos, lojas, consignações, notificações) ficam em AsyncStorage, separadas por usuário. Sem conexão, o app mostra a última cópia com a faixa "Sem conexão · dados salvos em …"; alterações ficam indisponíveis até o servidor voltar. O logout apaga essa cópia do aparelho.
 
 ## Problemas comuns
@@ -149,6 +171,8 @@ Backend (`backend/.env`, opcional; modelo em `backend/.env.example`): `DATABASE_
 - `docs/decisoes_arquitetura.md`: decisões DA01–DA07, com alternativas e consequências
 - `docs/modelagem_dados.md`: tabelas e relacionamentos
 - `docs/diario_ia.md`: diário de uso de IA do semestre
+- `docs/roteiro_testes.md`: roteiro de testes manuais (Web 2)
+- `docs/pendencias.md`: o que falta, por disciplina
 - `backend/README.md`: banco, seed, testes e requisitos da Web 2
 - `backend-ml/README.md`: rotas da API de ML
 - `ml/README.md`: notebook do TP, dados e reprodução

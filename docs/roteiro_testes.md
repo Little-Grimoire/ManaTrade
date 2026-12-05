@@ -7,7 +7,7 @@ Cada item diz **o que fazer** → **o que deve acontecer**.
 
 - [ ] Faça uma cópia de `backend/data/manatrade.sqlite` se quiser guardar os dados atuais (`npm run db:seed` **apaga tudo**).
 - [ ] `cd backend && npm install && npm run db:seed` (precisa de internet) → termina sem erro.
-- [ ] `npm test` → `pass 54`, `fail 0`.
+- [ ] `npm test` → `pass 63`, `fail 0`.
 - [ ] `npm run dev` e abra `http://localhost:3001`.
 
 Contas (senha `manatrade123`): `jogador@manatrade.dev`, `jogador2@manatrade.dev`, `loja@manatrade.dev`, `loja2@manatrade.dev` (pendente), `admin@manatrade.dev`.

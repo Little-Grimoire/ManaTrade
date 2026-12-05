@@ -5,7 +5,9 @@ const { gerarToken } = require('../../services/token');
 const auth = require('../../config/auth');
 
 const SETE_DIAS = 7 * 24 * 60 * 60 * 1000;
-const guardarToken = (res, usuario) => res.cookie(auth.cookie, gerarToken(usuario), { httpOnly: true, sameSite: 'lax', maxAge: SETE_DIAS });
+const guardarToken = (res, usuario) => res.cookie(auth.cookie, gerarToken(usuario), {
+  httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: SETE_DIAS,
+});
 
 const formLogin = (req, res) => res.render('auth/login', { titulo: 'Entrar' });
 

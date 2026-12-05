@@ -16,7 +16,7 @@ cd backend
 npm install
 cp .env.example .env     # opcional: sem .env usa SQLite em ./data/manatrade.sqlite
 npm run db:seed          # ATENÇÃO: apaga e recria o banco com dados de demonstração (precisa de internet: Scryfall)
-npm test                 # testes (SQLite em memória, sem internet)
+npm test                 # 63 testes (SQLite em memória, sem internet)
 npm run dev              # http://localhost:3001 (reinicia ao salvar)
 ```
 
@@ -25,7 +25,8 @@ npm run dev              # http://localhost:3001 (reinicia ao salvar)
 | `npm run db:reset` | recria todas as tabelas, **vazias** (apaga os dados) |
 | `npm run db:seed` | recria as tabelas e popula com dados de demonstração |
 | `npm start` / `npm run dev` | sobe o servidor (`dev` reinicia ao salvar) |
-| `npm test` | testes de models, API, permissões por perfil e páginas web |
+| `npm run db:migrar` | copia os dados do SQLite (`DB_STORAGE`) para o PostgreSQL de `DATABASE_URL`; com `-- --forcar` apaga o que já existe no Postgres antes |
+| `npm test` | testes de models, middlewares, API, permissões por perfil e páginas web |
 
 Usuários do seed (senha `manatrade123`, ou o valor de `SEED_PASSWORD`):
 
@@ -81,6 +82,8 @@ router.patch('/:id', autorizar('usuario', 'loja'), consignacao, controller.atual
 | `exigirLojaAprovada` | a loja do usuário já foi aprovada pelo admin? | 403 |
 | `carregar(Model, { pode })` | busca o registro de `:id` e aplica a regra (`dono`, `donoOuAdmin`, `daMinhaLoja`, `participa`...); entrega em `req.registro` | 404 (não revela que o id existe) |
 
+Os casos de borda (token vencido ou de usuário apagado, id inválido, `_method`, `Referer` de outro site) estão em [`test/middlewares.test.js`](test/middlewares.test.js).
+
 Regras que dependem do **estado** do registro (ex.: só editar chamado enquanto aberto, transições de status da consignação) ficam nos `services/` e respondem 409.
 
 ## Fluxo de uma requisição
@@ -112,7 +115,7 @@ src/
   docs/openapi.js           documentação da API (Swagger em /api/docs)
   public/estilo.css         CSS das páginas
   database/                 reset, seed e atualização de esquema
-test/                       models, auth, coleção, decks, desejos, perfis (API) e web (páginas)
+test/                       models, auth, middlewares, formatos, decks/coleção, desejos, perfis (API) e web (páginas)
 ```
 
 ## Banco de dados
@@ -120,6 +123,7 @@ test/                       models, auth, coleção, decks, desejos, perfis (API
 - **Sem `DATABASE_URL`**: SQLite em arquivo (`DB_STORAGE`), sem instalar nada.
 - **Com `DATABASE_URL`**: PostgreSQL (deploy). Use `DB_SSL=true` em serviços que exigem SSL (ex.: Neon, Render).
 - **Testes** (`NODE_ENV=test`): sempre SQLite em memória.
+- **Migrar do SQLite para o Postgres**: defina `DATABASE_URL` (e `DB_SSL=true`, se preciso) e rode `npm run db:migrar`. Os ids são mantidos, as senhas não são re-hasheadas e tudo roda numa transação: se algo falhar, o Postgres fica como estava.
 
 Ao iniciar, o servidor cria as tabelas que faltam e adiciona colunas novas dos models (`database/atualizarEsquema.js`), sem apagar dados. O modelo completo está em [`docs/modelagem_dados.md`](../docs/modelagem_dados.md).
 

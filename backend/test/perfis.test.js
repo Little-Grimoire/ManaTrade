@@ -9,6 +9,7 @@ const {
   sequelize, Usuario, Loja, Carta, ItemColecao, ItemAcervo, Notificacao,
 } = require('../src/models');
 const { gerarToken } = require('../src/services/token');
+const cotacao = require('../src/services/cotacao');
 
 let servidor; let base;
 const t = {}; // tokens por nome
@@ -105,9 +106,12 @@ test('cartas: todos leem; só admin cria, edita e exclui; carta em uso não é e
   assert.equal(lista.corpo.total, 1);
   assert.equal((await api(`/cartas/${bolt.id}`, { token: t.loja })).corpo.nome, 'Lightning Bolt');
 
-  assert.equal((await api(`/cartas/${bolt.id}`, { method: 'PATCH', token: t.ana, body: { preco_usd: 9 } })).status, 403);
-  const editada = await api(`/cartas/${bolt.id}`, { method: 'PATCH', token: t.admin, body: { preco_usd: 2.5, scryfall_id: 'x' } });
-  assert.equal(Number(editada.corpo.preco_usd), 2.5);
+  assert.equal((await api(`/cartas/${bolt.id}`, { method: 'PATCH', token: t.ana, body: { preco_brl: 9 } })).status, 403);
+  const editada = await api(`/cartas/${bolt.id}`, { method: 'PATCH', token: t.admin, body: { preco_brl: '12,50', scryfall_id: 'x' } });
+  // Preço informado em R$ e guardado em US$ pela cotação do momento.
+  assert.equal(Number(editada.corpo.preco_usd), cotacao.paraDolares(12.5));
+  assert.equal(editada.corpo.preco_brl, cotacao.paraReais(cotacao.paraDolares(12.5)));
+  assert.equal((await api(`/cartas/${bolt.id}`, { method: 'PATCH', token: t.admin, body: { preco_brl: -1 } })).status, 400);
   assert.equal(editada.corpo.scryfall_id, bolt.scryfall_id, 'scryfall_id não é editável');
 
   assert.equal((await api(`/cartas/${bolt.id}`, { method: 'DELETE', token: t.admin })).status, 409);
