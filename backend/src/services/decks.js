@@ -215,12 +215,25 @@ async function importar(deck, { lista, substituir = false } = {}) {
       await DeckCarta.destroy({ where: { deck_id: deck.id }, transaction });
     }
 
+    // Soma as quantidades (com as que já estão no deck) e grava tudo de uma vez:
+    // com banco remoto, uma consulta por carta deixava a importação lenta demais.
+    const somadas = new Map();
     for (const { nome, quantidade } of cartas) {
       const carta = porNome.get(nome);
-      if (!carta) continue;
-      const existente = await DeckCarta.findOne({ where: { deck_id: deck.id, carta_id: carta.id }, transaction });
-      if (existente) await existente.update({ quantidade: existente.quantidade + quantidade }, { transaction });
-      else await DeckCarta.create({ deck_id: deck.id, carta_id: carta.id, quantidade }, { transaction });
+      if (carta) somadas.set(carta.id, (somadas.get(carta.id) || 0) + quantidade);
+    }
+    if (somadas.size) {
+      const atuais = await DeckCarta.findAll({ where: { deck_id: deck.id, carta_id: [...somadas.keys()] }, transaction });
+      for (const atual of atuais) somadas.set(atual.carta_id, somadas.get(atual.carta_id) + atual.quantidade);
+      await DeckCarta.bulkCreate(
+        [...somadas].map(([cartaId, quantidade]) => ({ deck_id: deck.id, carta_id: cartaId, quantidade })),
+        {
+          transaction,
+          validate: true,
+          conflictAttributes: ['deck_id', 'carta_id'],
+          updateOnDuplicate: ['quantidade', 'updated_at'],
+        },
+      );
     }
 
     if (usaComandante && comandante.length && porNome.get(comandante[0])) deck.comandante_id = porNome.get(comandante[0]).id;

@@ -69,11 +69,14 @@ const mesmoNome = (pedido, nomeScryfall) => {
 async function obterCartasPorNome(nomes, transaction) {
   const unicos = [...new Set(nomes)];
   const { encontradas } = await buscarColecaoNoScryfall(unicos.map((name) => ({ name })));
-  const porNome = new Map();
+  const jsonPorNome = new Map();
   for (const json of encontradas) {
-    const pedido = unicos.find((n) => !porNome.has(n) && mesmoNome(n, json.name));
-    if (pedido) porNome.set(pedido, await Carta.salvarDoScryfall(json, { transaction }));
+    const pedido = unicos.find((n) => !jsonPorNome.has(n) && mesmoNome(n, json.name));
+    if (pedido) jsonPorNome.set(pedido, json);
   }
+  // Salva todas de uma vez (poucas consultas, mesmo com 100 cartas).
+  const salvas = await Carta.salvarVariosDoScryfall([...jsonPorNome.values()], { transaction });
+  const porNome = new Map([...jsonPorNome].map(([nome, json]) => [nome, salvas.get(json.id)]));
   return { porNome, naoEncontradas: unicos.filter((n) => !porNome.has(n)) };
 }
 

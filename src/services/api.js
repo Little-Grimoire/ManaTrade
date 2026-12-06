@@ -47,6 +47,13 @@ export async function apiRequest(caminho, { method = 'GET', body, autenticado = 
       const salvo = await lerDoCache(caminho);
       if (salvo) { marcarOffline(salvo.salvoEm); return salvo.dados; }
     }
+    // Estourou o tempo: o servidor foi alcançado, mas demorou. Não é "sem conexão", e uma
+    // escrita pode ter sido concluída mesmo assim.
+    if (controle.signal.aborted) {
+      throw new ApiError(0, method === 'GET'
+        ? `O servidor demorou mais de ${TIMEOUT_MS / 1000} s para responder. Tente de novo.`
+        : `O servidor demorou mais de ${TIMEOUT_MS / 1000} s para responder. A alteração pode ter sido salva: atualize a tela para conferir.`);
+    }
     // No celular, "localhost" é o próprio aparelho: a URL precisa ser o IP do computador.
     const dica = Platform.OS !== 'web' && /localhost|127\.0\.0\.1/.test(config.apiUrl)
       ? ' No celular, defina EXPO_PUBLIC_API_URL no .env com o IP do computador (ex.: http://192.168.0.10:3001) e reinicie o Expo.'

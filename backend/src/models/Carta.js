@@ -36,6 +36,23 @@ class Carta extends Model {
     if (!criada) await carta.update(campos, opcoes);
     return carta;
   }
+
+  // Mesmo que salvarDoScryfall, para várias cartas com 2 consultas no total (INSERT ... ON CONFLICT
+  // e um SELECT), em vez de 2 por carta. Faz diferença com banco remoto: importar um deck de
+  // 100 cartas passava de 1 minuto. Devolve Map(scryfall_id -> Carta).
+  static async salvarVariosDoScryfall(jsons, { transaction } = {}) {
+    const porId = new Map(jsons.map((j) => [j.id, Carta.camposDoScryfall(j)]));
+    if (!porId.size) return new Map();
+    const campos = Object.keys(Carta.camposDoScryfall({})).filter((c) => c !== 'scryfall_id');
+    await Carta.bulkCreate([...porId.values()], {
+      transaction,
+      validate: true,
+      conflictAttributes: ['scryfall_id'],
+      updateOnDuplicate: [...campos, 'updated_at'],
+    });
+    const salvas = await Carta.findAll({ where: { scryfall_id: [...porId.keys()] }, transaction });
+    return new Map(salvas.map((c) => [c.scryfall_id, c]));
+  }
 }
 
 module.exports = (sequelize) => {
