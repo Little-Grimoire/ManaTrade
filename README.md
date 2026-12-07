@@ -179,6 +179,9 @@ Backend (`backend/.env`, opcional; modelo comentado em `backend/.env.example`):
 
 ## Equipe
 
-Jonathan Oliveira
-Gustavo Colet
-Vitor Maurina
+Jonathan Oliveira. 
+
+Gustavo Colet. 
+
+Vitor Maurina. 
+
