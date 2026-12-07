@@ -179,4 +179,6 @@ Backend (`backend/.env`, opcional; modelo comentado em `backend/.env.example`):
 
 ## Equipe
 
-*(preencher: nome e RA de cada integrante)*
+Jonathan Oliveira
+Gustavo Colet
+Vitor Maurina
